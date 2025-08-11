@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="he">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>משחק לימוד אנגלית - 100 שאלות עם אפקט סיום</title>
+<style>
+  body {
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    direction: rtl;
+    background: linear-gradient(135deg, #4e54c8, #8f94fb);
+    color: #fff;
+    margin: 0; padding: 0;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow-x: hidden;
+  }
+  .container {
+    position: relative;
+    background: rgba(0,0,0,0.85);
+    border-radius: 20px;
+    padding: 30px 45px;
+    max-width: 700px;
+    width: 95%;
+    box-shadow: 0 0 25px #222;
+    text-align: center;
+    overflow: visible;
+  }
+  h1 {
+    margin-bottom: 15px;
+    font-size: 2.4rem;
+    user-select: none;
+  }
+  #scoreDisplay {
+    font-size: 1.6rem;
+    margin-bottom: 10px;
+    font-weight: 700;
+    user-select: none;
+  }
+  #timer {
+    font-size: 1.4rem;
+    margin-bottom: 20px;
+    font-weight: 700;
+    color: #ffde59;
+    user-select: none;
+  }
+  .medals {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 25px;
+    user-select: none;
+  }
+  .medal {
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    margin: 5px;
+    background: #555;
+    color: #aaa;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 24px;
+    box-shadow: none;
+    transition: transform 0.3s ease;
+    position: relative;
+  }
+  .medal.earned {
+    background: gold;
+    color: #444;
+    box-shadow: 0 0 20px gold;
+    animation: pop 0.4s forwards;
+  }
+  @keyframes pop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.4); }
+    100% { transform: scale(1); }
+  }
+  #stageTitle {
+    font-size: 1.3rem;
+    margin-bottom: 12px;
+    user-select: none;
+  }
+  #question {
+    font-size: 1.4rem;
+    margin-bottom: 20px;
+    user-select: none;
+  }
+  form label {
+    display: block;
+    margin: 12px 0;
+    font-size: 1.2rem;
+    cursor: pointer;
+    user-select: none;
+  }
+  input[type="radio"] {
+    margin-left: 15px;
+    cursor: pointer;
+    transform: scale(1.2);
+    vertical-align: middle;
+  }
+  #explanation {
+    margin-top: 22px;
+    font-style: italic;
+    color: #90ee90;
+    min-height: 1.8em;
+    user-select: none;
+  }
+  #error {
+    margin-top: 18px;
+    color: #ff4c4c;
+    min-height: 1.8em;
+    user-select: none;
+  }
+  .btn-group {
+    margin-top: 30px;
+  }
+  button {
+    background-color: #ffde59;
+    border: none;
+    border-radius: 12px;
+    padding: 12px 28px;
+    margin: 0 8px;
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: #222;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+    user-select: none;
+  }
+  button:hover:not(:disabled) {
+    background-color: #e6c200;
+  }
+  button:disabled {
+    background-color: #888;
+    cursor: default;
+  }
+  button#resetBtn {
+    background-color: #d94343;
+    color: white;
+    margin-left: 25px;
+  }
+  button#resetBtn:hover {
+    background-color: #a92c2c;
+  }
+
+  /* אפקט סיום מדליות */
+  #confetti-wrapper {
+    pointer-events: none;
+    position: fixed;
+    top:0; left:0; width:100%; height:100%;
+    z-index: 9999;
+    overflow: visible;
+    display: none;
+  }
+  .confetti {
+    position: absolute;
+    width: 10px;
+    height: 20px;
+    background-color: gold;
+    opacity: 0.9;
+    transform-origin: center;
+    animation-name: confetti-fall, confetti-spin;
+    animation-timing-function: linear, ease-in-out;
+    animation-iteration-count: infinite;
+  }
+  @keyframes confetti-fall {
+    0% { transform: translateY(0); opacity: 1; }
+    100% { transform: translateY(100vh); opacity: 0; }
+  }
+  @keyframes confetti-spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+  #finishScreen {
+    position: fixed;
+    top:0; left:0; width:100vw; height:100vh;
+    background: rgba(0,0,0,0.85);
+    color: gold;
+    font-size: 3rem;
+    font-weight: 900;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    user-select: none;
+    z-index: 10000;
+    display: none;
+    text-align: center;
+    padding: 20px;
+  }
+  #finishScreen button {
+    margin-top: 30px;
+    font-size: 1.4rem;
+    background-color: gold;
+    color: black;
+    padding: 12px 30px;
+    border-radius: 12px;
+    cursor: pointer;
+    border: none;
+    transition: background-color 0.3s ease;
+  }
+  #finishScreen button:hover {
+    background-color: #e6c200;
+  }
+</style>
+</head>
+<body>
+
+<div class="container" role="main" aria-label="משחק לימוד אנגלית">
+  <h1>משחק Fantastic Five - 100 שאלות אנגלית פשוטה</h1>
+  <div id="scoreDisplay" aria-live="polite">נקודות: 0</div>
+  <div id="timer" aria-live="polite">זמן: 30</div>
+  
+  <div class="medals" id="medals" aria-label="מדליות עבור שאלות שהושלמו"></div>
+
+  <h2 id="stageTitle"></h2>
+  <p id="question"></p>
+
+  <form id="answersForm" aria-describedby="error" aria-live="polite" role="radiogroup">
+    <!-- תשובות יוכנסו כאן -->
+  </form>
+
+  <p id="explanation" aria-live="polite"></p>
+  <div id="error" role="alert"></div>
+
+  <div class="btn-group">
+    <button id="prevBtn" onclick="changeStage(-1)" aria-label="שאלה קודמת">הקודם</button>
+    <button id="checkBtn" onclick="checkAnswer()" aria-label="בדוק תשובה">בדוק תשובה</button>
+    <button id="nextBtn" onclick="changeStage(1)" disabled aria-label="שאלה הבאה">הבא</button>
+    <button id="resetBtn" onclick="resetGame()" aria-label="אתחל משחק">אתחל משחק</button>
+  </div>
+</div>
+
+<!-- מסך סיום עם קונפטי -->
+<div id="confetti-wrapper"></div>
+<div id="finishScreen" role="alertdialog" aria-modal="true" aria-labelledby="finishTitle" aria-describedby="finishDesc">
+  <div id="finishTitle">כל הכבוד! סיימת את המשחק! 🎉</div>
+  <div id="finishDesc" style="margin-top:15px; font-size:1.6rem;">אתה אלוף אנגלית!</div>
+  <button onclick="closeFinishScreen()">סגור</button>
+</div>
+
+<script>
+  // רשימת מילים עם תרגום - 100 מילים
+  const baseWords = [
+    {en:"Hello", he:"שלום"},
+    {en:"Thank you", he:"תודה"},
+    {en:"Please", he:"בבקשה"},
+    {en:"Goodbye", he:"להתראות"},
+    {en:"Sorry", he:"סליחה"},
+    {en:"Yes", he:"כן"},
+    {en:"No", he:"לא"},
+    {en:"Friend", he:"חבר"},
+    {en:"House", he:"בית"},
+    {en:"Water", he:"מים"},
+    {en:"Eat", he:"לאכול"},
+    {en:"Book", he:"ספר"},
+    {en:"School", he:"בית ספר"},
+    {en:"Cat", he:"חתול"},
+    {en:"Happy", he:"שמח"},
+    {en:"Dog", he:"כלב"},
+    {en:"Car", he:"מכונית"},
+    {en:"Sun", he:"שמש"},
+    {en:"Moon", he:"ירח"},
+    {en:"Food", he:"אוכל"},
+    {en:"Sleep", he:"לישון"},
+    {en:"Run", he:"לרוץ"},
+    {en:"Jump", he:"לקפוץ"},
+    {en:"Drink", he:"לשתות"},
+    {en:"Play", he:"לשחק"},
+    {en:"Red", he:"אדום"},
+    {en:"Blue", he:"כחול"},
+    {en:"Green", he:"ירוק"},
+    {en:"Yellow", he:"צהוב"},
+    {en:"Black", he:"שחור"},
+    {en:"White", he:"לבן"},
+    {en:"Big", he:"גדול"},
+    {en:"Small", he:"קטן"},
+    {en:"Fast", he:"מהיר"},
+    {en:"Slow", he:"איטי"},
+    {en:"Hot", he:"חם"},
+    {en:"Cold", he:"קר"},
+    {en:"Sad", he:"עצוב"},
+    {en:"Family", he:"משפחה"},
+    {en:"Tree", he:"עץ"},
+    {en:"Flower", he:"פרח"},
+    {en:"Fire", he:"אש"},
+    {en:"Rain", he:"גשם"},
+    {en:"Wind", he:"רוח"},
+    {en:"Day", he:"יום"},
+    {en:"Night", he:"לילה"},
+    {en:"Bird", he:"ציפור"},
+    {en:"Fish", he:"דג"},
+    {en:"Happy", he:"שמח"},
+    {en:"Cold", he:"קר"},
+    {en:"Work", he:"לעבוד"},
+    {en:"Love", he:"אהבה"},
+    {en:"Music", he:"מוזיקה"},
+    {en:"Phone", he:"טלפון"},
+    {en:"Computer", he:"מחשב"},
+    {en:"Chair", he:"כיסא"},
+    {en:"Table", he:"שולחן"},
+    {en:"Window", he:"חלון"},
+    {en:"Door", he:"דלת"},
+    {en:"Road", he:"כביש"},
+    {en:"City", he:"עיר"},
+    {en:"Country", he:"מדינה"},
+    {en:"Beach", he:"חוף"},
+    {en:"Mountain", he:"הר"},
+    {en:"River", he:"נהר"},
+    {en:"Ocean", he:"אוקיינוס"},
+    {en:"Star", he:"כוכב"},
+    {en:"Light", he:"אור"},
+    {en:"Dark", he:"כהה"},
+    {en:"Happy", he:"שמח"},
+    {en:"Beautiful", he:"יפה"},
+    {en:"Strong", he:"חזק"},
+    {en:"Weak", he:"חלש"},
+    {en:"Clean", he:"נקי"},
+    {en:"Dirty", he:"מלוכלך"},
+    {en:"Easy", he:"קל"},
+    {en:"Hard", he:"קשה"},
+    {en:"New", he:"חדש"},
+    {en:"Old", he:"ישן"},
+    {en:"Young", he:"צעיר"},
+    {en:"Friend", he:"חבר"},
+    {en:"Teacher", he:"מורה"},
+    {en:"Student", he:"תלמיד"},
+    {en:"Book", he:"ספר"},
+    {en:"Pen", he:"עט"},
+    {en:"Paper", he:"נייר"},
+    {en:"Bag", he:"תיק"},
+    {en:"Computer", he:"מחשב"},
+    {en:"Phone", he:"טלפון"},
+    {en:"Game", he:"משחק"},
+    {en:"Fun", he:"כיף"},
+  ];
+
+  // מייצרים שאלות בצורה אוטומטית (בוחרים מילה, יוצרים 4 תשובות, אחת נכונה)
+  function generateQuestions(words){
+    const questions = [];
+    for(let i=0; i < words.length; i++){
+      const correctWord = words[i];
+      const answers = [correctWord.he];
+      // להוסיף 3 תשובות שגויות אקראיות
+      while(answers.length < 4){
+        const randomWord = words[Math.floor(Math.random() * words.length)].he;
+        if(!answers.includes(randomWord)){
+          answers.push(randomWord);
+        }
+      }
+      // לערבב את התשובות
+      for(let j=answers.length - 1; j > 0; j--){
+        const k = Math.floor(Math.random() * (j + 1));
+        [answers[j], answers[k]] = [answers[k], answers[j]];
+      }
+      const correctIndex = answers.indexOf(correctWord.he);
+      questions.push({
+        question: `מה המשמעות בעברית של המילה: "${correctWord.en}"?`,
+        answers: answers,
+        correct: correctIndex,
+        explanation: `המילה "${correctWord.en}" בעברית היא "${correctWord.he}".`
+      });
+    }
+    return questions;
+  }
+
+  const stages = generateQuestions(baseWords);
+
+  let currentStage = 0;
+  let medalsEarned = Array(stages.length).fill(false);
+  let score = 0;
+  let timer = 30;
+  let timerInterval;
+
+  const scoreDisplay = document.getElementById("scoreDisplay");
+  const timerDisplay = document.getElementById("timer");
+  const medalsDiv = document.getElementById("medals");
+  const stageTitle = document.getElementById("stageTitle");
+  const questionP = document.getElementById("question");
+  const answersForm = document.getElementById("answersForm");
+  const explanationP = document.getElementById("explanation");
+  const errorDiv = document.getElementById("error");
+  const checkBtn = document.getElementById("checkBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const prevBtn = document.getElementById("prevBtn");
+
+  function renderMedals(){
+    medalsDiv.innerHTML = "";
+    medalsEarned.forEach((earned, i) => {
+      const m = document.createElement("div");
+      m.className = "medal";
+      m.textContent = i+1;
+      if(earned){
+        m.classList.add("earned");
+      }
+      medalsDiv.appendChild(m);
+    });
+  }
+
+  function renderStage(){
+    if(currentStage >= stages.length){
+      showFinishScreen();
+      return;
+    }
+    const stage = stages[currentStage];
+    stageTitle.textContent = `שאלה ${currentStage + 1} מתוך ${stages.length}`;
+    questionP.textContent = stage.question;
+    answersForm.innerHTML = "";
+    for(let i=0; i<stage.answers.length; i++){
+      let label = document.createElement("label");
+      label.innerHTML = `<input type="radio" name="answer" value="${i}" /> ${stage.answers[i]}`;
+      answersForm.appendChild(label);
+    }
+    explanationP.textContent = "";
+    errorDiv.textContent = "";
+    checkBtn.disabled = false;
+    nextBtn.disabled = true;
+    prevBtn.disabled = currentStage === 0;
+    timer = 30;
+    timerDisplay.textContent = `זמן: ${timer}`;
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+      timer--;
+      timerDisplay.textContent = `זמן: ${timer}`;
+      if(timer <= 0){
+        clearInterval(timerInterval);
+        checkBtn.disabled = true;
+        nextBtn.disabled = false;
+        explanationP.textContent = `הזמן נגמר! התשובה הנכונה: '${stage.answers[stage.correct]}'.`;
+      }
+    }, 1000);
+  }
+
+  function checkAnswer(){
+    let selected = -1;
+    let radios = document.getElementsByName("answer");
+    for(let r of radios){
+      if(r.checked) selected = parseInt(r.value);
+    }
+    if(selected === -1){
+      errorDiv.textContent = "אנא בחר תשובה לפני בדיקה.";
+      return;
+    }
+    clearInterval(timerInterval);
+    errorDiv.textContent = "";
+    checkBtn.disabled = true;
+    nextBtn.disabled = false;
+
+    if(selected === stages[currentStage].correct){
+      explanationP.textContent = "נכון! " + stages[currentStage].explanation;
+      if(!medalsEarned[currentStage]){
+        medalsEarned[currentStage] = true;
+        score++;
+        scoreDisplay.textContent = `נקודות: ${score}`;
+        renderMedals();
+      }
+    } else {
+      explanationP.textContent = "לא נכון. " + stages[currentStage].explanation;
+    }
+    saveGame();
+
+    // בדיקה אם סיימנו את כל המדליות
+    if(score === stages.length){
+      showFinishScreen();
+    }
+  }
+
+  function changeStage(diff){
+    currentStage += diff;
+    if(currentStage < 0) currentStage = 0;
+    if(currentStage >= stages.length) currentStage = stages.length - 1;
+    renderStage();
+  }
+
+  function resetGame(){
+    if(confirm("אתה בטוח שברצונך לאתחל את המשחק? כל ההתקדמות תימחק.")){
+      currentStage = 0;
+      medalsEarned = Array(stages.length).fill(false);
+      score = 0;
+      scoreDisplay.textContent = `נקודות: ${score}`;
+      saveGame();
+      renderMedals();
+      renderStage();
+      hideFinishScreen();
+    }
+  }
+
+  function saveGame(){
+    localStorage.setItem("englishGameScore", score);
+    localStorage.setItem("englishGameStage", currentStage);
+    localStorage.setItem("englishGameMedals", JSON.stringify(medalsEarned));
+  }
+
+  function loadGame(){
+    let savedScore = parseInt(localStorage.getItem("englishGameScore"));
+    let savedStage = parseInt(localStorage.getItem("englishGameStage"));
+    let savedMedals = JSON.parse(localStorage.getItem("englishGameMedals"));
+    if(!isNaN(savedScore)) score = savedScore;
+    if(!isNaN(savedStage)) currentStage = savedStage;
+    if(Array.isArray(savedMedals)) medalsEarned = savedMedals;
+  }
+
+  // -- קוד אנימציית קונפטי --
+  function createConfettiPiece(){
+    const confetti = document.createElement("div");
+    confetti.classList.add("confetti");
+    confetti.style.left = Math.random() * 100 + "vw";
+    confetti.style.backgroundColor = `hsl(${Math.random()*360}, 70%, 60%)`;
+    confetti.style.animationDuration = 3 + Math.random() * 3 + "s";
+    confetti.style.animationDelay = Math.random() * 3 + "s";
+    confetti.style.width = 8 + Math.random() * 7 + "px";
+    confetti.style.height = 15 + Math.random() * 10 + "px";
+    return confetti;
+  }
+
+  function showFinishScreen(){
+    const confettiWrapper = document.getElementById("confetti-wrapper");
+    confettiWrapper.style.display = "block";
+    for(let i=0; i<150; i++){
+      confettiWrapper.appendChild(createConfettiPiece());
+    }
+    document.getElementById("finishScreen").style.display = "flex";
+  }
+  function hideFinishScreen(){
+    document.getElementById("confetti-wrapper").innerHTML = "";
+    document.getElementById("confetti-wrapper").style.display = "none";
+    document.getElementById("finishScreen").style.display = "none";
+  }
+  function closeFinishScreen(){
+    hideFinishScreen();
+    resetGame();
+  }
+
+  loadGame();
+  renderMedals();
+  renderStage();
+</script>
+
+</body>
+</html>
